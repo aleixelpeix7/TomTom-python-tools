@@ -2,7 +2,7 @@
 
 A set of lightweight, zero-dependency Python 3 tools (available as an all-in-one **Desktop GUI** or individual **CLI tools**) to manage legacy **TomTom ONE (3rd Edition)** and other **GL1** GPS devices on **Windows** and **Linux**.
 
-I built these because official software like TomTom HOME is deprecated, and third-party `.exe` utilities often trigger antivirus warnings or require administrator rights. Everything here uses Python's standard library and works out of the box.
+Everything here uses Python's standard library and works out of the box.
 
 ---
 

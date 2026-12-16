@@ -4,6 +4,15 @@ import platform
 import shutil
 import string
 import sys
+import threading
+import time
+
+IGNORED_NAMES = {"System Volume Information", "$RECYCLE.BIN"}
+SPINNER = ["|", "/", "-", "\\"]
+
+
+def is_ignored(name):
+  return name in IGNORED_NAMES or name.startswith(".Trash")
 
 
 def find_tomtom():
@@ -27,6 +36,96 @@ def find_tomtom():
   return None
 
 
+def scan_files(src_root):
+  file_list = []
+  total_bytes = 0
+  for dirpath, dirnames, filenames in os.walk(src_root):
+    dirnames[:] = [d for d in dirnames if not is_ignored(d)]
+    for fname in filenames:
+      if is_ignored(fname):
+        continue
+      full_path = os.path.join(dirpath, fname)
+      rel_path = os.path.relpath(full_path, src_root)
+      size = os.path.getsize(full_path)
+      file_list.append((full_path, rel_path, size))
+      total_bytes += size
+  return file_list, total_bytes
+
+
+class ProgressTracker:
+
+  def __init__(self, total_bytes, bar_length=40):
+    self.total_bytes = total_bytes
+    self.copied_bytes = 0
+    self.bar_length = bar_length
+    self._stop_event = threading.Event()
+    self._thread = threading.Thread(target=self._animate, daemon=True)
+
+  def start(self):
+    self._thread.start()
+
+  def stop(self, completed=True):
+    self._stop_event.set()
+    self._thread.join()
+    if completed:
+      self._draw("*", self.total_bytes)
+      print()
+
+  def add_bytes(self, count):
+    self.copied_bytes += count
+
+  def _draw(self, spin_char, current_bytes):
+    if self.total_bytes == 0:
+      percent = 100
+    else:
+      percent = min(100, int((current_bytes / self.total_bytes) * 100))
+
+    filled = int(self.bar_length * current_bytes // max(1, self.total_bytes))
+    bar = "#" * filled + "-" * (self.bar_length - filled)
+    copied_mb = current_bytes / (1024 * 1024)
+    total_mb = self.total_bytes / (1024 * 1024)
+
+    sys.stdout.write(
+        f"\r{spin_char} [{bar}] {percent:3d}% ({copied_mb:.1f}/{total_mb:.1f} MB)"
+    )
+    sys.stdout.flush()
+
+  def _animate(self):
+    step = 0
+    while not self._stop_event.is_set():
+      spin_char = SPINNER[step % len(SPINNER)]
+      self._draw(spin_char, self.copied_bytes)
+      step += 1
+      time.sleep(0.1)  # Refreshes 10 times per second smoothly
+
+
+def copy_with_progress(file_list, total_bytes, dest_root):
+  os.makedirs(dest_root, exist_ok=True)
+  chunk_size = 512 * 1024  # 512 KB chunks for good USB throughput
+  tracker = ProgressTracker(total_bytes)
+  tracker.start()
+
+  try:
+    for src_file, rel_path, _ in file_list:
+      dst_file = os.path.join(dest_root, rel_path)
+      os.makedirs(os.path.dirname(dst_file), exist_ok=True)
+
+      with open(src_file, "rb") as fsrc, open(dst_file, "wb") as fdst:
+        while True:
+          buf = fsrc.read(chunk_size)
+          if not buf:
+            break
+          fdst.write(buf)
+          tracker.add_bytes(len(buf))
+
+      shutil.copystat(src_file, dst_file)
+  except BaseException:
+    tracker.stop(completed=False)
+    raise
+
+  tracker.stop(completed=True)
+
+
 def main():
   script_dir = os.path.dirname(os.path.abspath(__file__))
   backups_dir = os.path.join(script_dir, "backups")
@@ -40,21 +139,23 @@ def main():
     sys.exit(1)
 
   print(f"TomTom found at: {tomtom_path}")
+  print("Calculating backup size...")
 
+  file_list, total_bytes = scan_files(tomtom_path)
   timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
   backup_folder_name = f"backup_{timestamp}"
   dest_path = os.path.join(backups_dir, backup_folder_name)
 
-  print(f"Creating full backup in '{dest_path}'...")
-  print("This may take a few minutes depending on your USB speed...")
+  print(f"Creating full backup in '{dest_path}' (Press Ctrl+C to cancel):")
 
-  shutil.copytree(
-      tomtom_path,
-      dest_path,
-      ignore=shutil.ignore_patterns(
-          "System Volume Information", "$RECYCLE.BIN", ".Trash*"
-      ),
-  )
+  try:
+    copy_with_progress(file_list, total_bytes, dest_path)
+  except KeyboardInterrupt:
+    print("\n\nBackup cancelled by user! Cleaning up incomplete files...")
+    if os.path.exists(dest_path):
+      shutil.rmtree(dest_path, ignore_errors=True)
+    print("Cleanup complete. Previous backups were untouched.")
+    sys.exit(0)
 
   print("Backup completed successfully.")
 
@@ -71,7 +172,10 @@ def main():
       print(f"Removing old backup: {os.path.basename(old_b)}...")
       shutil.rmtree(old_b)
 
-  print("DONE! Only the latest 2 backups are kept. You can safely eject your TomTom.")
+  print(
+      "DONE! Only the latest 2 backups are kept. You can safely eject your"
+      " TomTom."
+  )
 
 
 if __name__ == "__main__":

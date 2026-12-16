@@ -6,9 +6,9 @@ I made these because official tools like TomTom HOME are deprecated, and third-p
 
 ## What's Included
 
-* **`update_tomtom.py`** – Downloads the latest QuickGPSfix satellite data (`Ephemeris.cab`) directly from TomTom's servers and extracts it to your device so it gets a GPS lock in seconds instead of 15 minutes.
-* **`map_manager.py`** – Swaps pre-activated map folders between your PC (`maps/`) and your TomTom's limited storage, automatically keeping your Favorites and recent destinations (`MapSettings.cfg`).
-* **`backup_tomtom.py`** – Creates a full backup of your device inside `backups/` and automatically deletes older ones, keeping only the latest 2.
+* **`update_ephemeris.py`** – Downloads the latest QuickGPSfix satellite data (`Ephemeris.cab`) directly from TomTom's servers and extracts it to your device so it gets a GPS lock in seconds instead of 15 minutes.
+* **`map_mgr.py`** – Swaps pre-activated map folders between your PC (`maps/`) and your TomTom's limited storage, automatically keeping your Favorites and recent destinations (`MapSettings.cfg`).
+* **`backup.py`** – Creates a full backup of your device inside `backups/` and automatically deletes older ones, keeping only the latest 2.
 * **`device_info.py`** – Shows your device details, free storage, installed maps, and when your current QuickGPSfix file expires.
 * **`gpx_to_itn.py`** – Converts `.gpx` routes into TomTom `.itn` itineraries (automatically trimming large tracks down to the 48-waypoint limit) and copies them to your device.
 

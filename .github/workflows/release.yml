@@ -26,27 +26,37 @@ jobs:
       - name: Install PyInstaller
         run: pip install pyinstaller
 
+      - name: Install Tkinter on Linux
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk zip
+
       - name: Build Windows executables
         if: matrix.os == 'windows-latest'
         run: |
-          pyinstaller --onefile device_info.py
-          pyinstaller --onefile update_ephemeris.py
-          pyinstaller --onefile map_mgr.py
-          pyinstaller --onefile backup.py
-          Compress-Archive -Path dist\*.exe -DestinationPath TomTom-tools-Windows.zip
+          pyinstaller --onefile --distpath dist_cli device_info.py
+          pyinstaller --onefile --distpath dist_cli update_ephemeris.py
+          pyinstaller --onefile --distpath dist_cli map_mgr.py
+          pyinstaller --onefile --distpath dist_cli backup.py
+          pyinstaller --onefile --windowed --distpath dist_gui --name TomTomManager gui.py
+          Compress-Archive -Path dist_cli\*.exe -DestinationPath TomTom-CLI-Windows.zip
+          Compress-Archive -Path dist_gui\*.exe -DestinationPath TomTom-GUI-Windows.zip
 
       - name: Build Linux executables
         if: matrix.os == 'ubuntu-latest'
         run: |
-          pyinstaller --onefile device_info.py
-          pyinstaller --onefile update_ephemeris.py
-          pyinstaller --onefile map_mgr.py
-          pyinstaller --onefile backup.py
-          zip -j TomTom-tools-Linux.zip dist/*
+          pyinstaller --onefile --distpath dist_cli device_info.py
+          pyinstaller --onefile --distpath dist_cli update_ephemeris.py
+          pyinstaller --onefile --distpath dist_cli map_mgr.py
+          pyinstaller --onefile --distpath dist_cli backup.py
+          pyinstaller --onefile --windowed --distpath dist_gui --name TomTomManager gui.py
+          zip -j TomTom-CLI-Linux.zip dist_cli/*
+          zip -j TomTom-GUI-Linux.zip dist_gui/*
 
       - name: Upload binaries to Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            TomTom-tools-Windows.zip
-            TomTom-tools-Linux.zip
+            TomTom-CLI-Windows.zip
+            TomTom-GUI-Windows.zip
+            TomTom-CLI-Linux.zip
+            TomTom-GUI-Linux.zip

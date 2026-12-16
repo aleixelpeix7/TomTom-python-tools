@@ -1,87 +1,83 @@
 # TomTom ONE Python Tools
 
-A set of lightweight, zero-dependency Python 3 tools to manage legacy **TomTom ONE (3rd Edition)** and other **GL1** GPS devices on **Windows** and **Linux**.
+A set of lightweight, zero-dependency Python 3 tools (available as an all-in-one **Desktop GUI** or individual **CLI tools**) to manage legacy **TomTom ONE (3rd Edition)** and other **GL1** GPS devices on **Windows** and **Linux**.
 
-You can either run the **standalone executables** (no Python required) from the [Releases](../../releases) page or run the `.py` scripts directly using standard Python libraries.
-
-## Tools & How They Work
-
-### 1. `update_ephemeris` (QuickGPSfix Satellite Updater)
-Legacy GL1 devices lose their satellite almanac quickly due to the GPS Week Number Rollover (WNRO), causing slow cold starts (10–15 minutes).
-* Reads your device's `DeviceUniqueID` directly from `ttgo.bif`.
-* Downloads the latest `Ephemeris.cab` file for the Global Locate (GL1) chip straight from TomTom's servers.
-* Clears outdated files in `/ephem` and unpacks the new satellite orbits (`ee_meta.txt`, `lto.dat`) using native `expand.exe` on Windows or `cabextract` on Linux.
-
-### 2. `map_mgr` (Map Swapper & Extractor)
-Because older models like the ONE 3rd Edition have limited internal storage (1–2 GB) and no SD slot, this tool lets you rotate pre-activated maps between your PC (`maps/`) and your GPS:
-* **Swap a map:** Checks free space beforehand, backs up the current GPS map to your PC if you don't have it yet, removes it from the device, copies the new map over, and transfers your **Favorites & Recent Destinations (`MapSettings.cfg`)** so you don't lose them.
-* **Install a map:** Copies a map from your local `maps/` folder to the TomTom if you still have free space, offering to copy your Favorites from an existing map.
-* **Extract map(s):** Copies one or all maps from your TomTom to your PC's `maps/` folder, with an option to delete them from the GPS afterward to free up space.
-
-### 3. `backup` (Rolling Full Backup)
-Creates a complete timestamped backup of your TomTom inside `backups/backup_YYYYMMDD_HHMMSS`.
-* Copies the entire device while ignoring OS system folders (`System Volume Information`, `$RECYCLE.BIN`, `.Trash`).
-* Automatically deletes older backups once finished, keeping only the **latest 2** to save disk space.
-
-### 4. `device_info` (Hardware & Status Checker)
-Reads your device's internal configuration (`ttgo.bif`), storage metrics, and ephemeris metadata to display a quick summary:
-* Model name, Serial Number, `DeviceUniqueID`, Navcore version, Bootloader, and GPS chip firmware.
-* Total, used, and free storage in MB.
-* Installed maps and the exact **UTC expiration date** of your current QuickGPSfix file (`VALID` or `EXPIRED`).
+I built these because official software like TomTom HOME is deprecated, and third-party `.exe` utilities often trigger antivirus warnings or require administrator rights. Everything here uses Python's standard library and works out of the box.
 
 ---
 
-## Requirements
+## Features & Tools
 
-* **Option A (Standalone Binaries):** No Python installation required. Just download the `.zip` for your OS from the [Releases](../../releases) page.
-* **Option B (Source Scripts):** **Python 3.6+** (Standard library only — no `pip install` needed).
-* **Windows:** Works natively using built-in `expand.exe`.
-* **Linux:** Requires `cabextract` to unpack `.cab` files for `update_ephemeris`:
-  ```bash
-  sudo apt install cabextract   # Debian/Ubuntu/Mint
-  sudo pacman -S cabextract     # Arch Linux
-  ```
+* **Desktop GUI (`TomTomManager` / `gui.py`)** – Combines all tools below into a single window with real-time progress bars, safe cancellation, and a folder browser for custom mount paths.
+* **`update_ephemeris.py`** – Reads your `DeviceUniqueID` from `ttgo.bif`, downloads the latest QuickGPSfix satellite data (`Ephemeris.cab`) from TomTom's servers, and extracts the new orbits into `/ephem` so your GPS locks in seconds instead of 15 minutes.
+* **`map_mgr.py`** – Manages pre-activated map folders between your PC (`maps/`) and your TomTom's limited internal storage:
+  * **Swap:** Checks free space, backs up your current GPS map to your PC if needed, replaces it with the selected map, and transfers your **Favorites & Recent Destinations (`MapSettings.cfg`)**.
+  * **Install:** Copies a map from `maps/` to your TomTom if free space allows, offering to copy your Favorites from an existing map.
+  * **Extract:** Copies or moves one or multiple maps from your TomTom to your PC's `maps/` folder.
+* **`backup.py`** – Creates a full timestamped backup inside `backups/backup_YYYYMMDD_HHMMSS` (ignoring OS system folders) and automatically deletes older ones, keeping only the **latest 2**.
+* **`device_info.py`** – Displays your device model, serial number, `DeviceUniqueID`, Navcore/Bootloader/GPS firmware versions, free storage, installed maps, and the exact **UTC expiration date** of your QuickGPSfix file.
 
-## How to Use
+---
+
+## Quick Start
 
 1. Connect your TomTom via USB and tap **Yes** on the device screen when prompted.
-2. Run whichever tool you need:
+2. Choose how you want to run the tools:
 
-### Using Standalone Executables (Windows / Linux)
-Download and extract the `.zip` archive from the [Releases](../../releases) page into a folder of your choice, then run the executables from your terminal (or double-click them on Windows):
+### Option A: Standalone Executables (No Python Needed)
+Download the **GUI** or **CLI** `.zip` for your OS from the [Releases](../../releases) page and extract it anywhere:
 
 * **Windows:**
-  ```cmd
-  device_info.exe
-  update_ephemeris.exe
-  map_mgr.exe
-  backup.exe
-  ```
-  > **Windows SmartScreen Warning:** Since these executables are built with PyInstaller and are not digitally signed, Windows may display a *"Windows protected your PC / Unknown publisher"* pop-up. Click **More info** and then **Run anyway** (or inspect and run the `.py` source files directly).
+  * **GUI:** Double-click `TomTomManager.exe`.
+  * **CLI:** Run `device_info.exe`, `update_ephemeris.exe`, `map_mgr.exe`, or `backup.exe`.
+  > **SmartScreen Warning:** Because these binaries are built with PyInstaller and are not digitally signed, Windows may show a *"Windows protected your PC"* pop-up. Click **More info** -> **Run anyway**, or run the Python scripts directly.
 
 * **Linux:**
-  Grant execution permissions the first time you download them, then run:
+  Grant execution permissions the first time, then run:
   ```bash
+  # GUI
+  chmod +x TomTomManager && ./TomTomManager
+
+  # CLI
   chmod +x device_info update_ephemeris map_mgr backup
   ./device_info
   ```
 
-### Using Python Source Scripts
-Clone or download the repository and run the `.py` files from your terminal:
+### Option B: Run from Python Source
+Clone or download the repository (Python 3.6+ required, no `pip install` needed):
 
 ```bash
-python backup.py
+# Launch the Desktop GUI
+python gui.py
+
+# Or run individual CLI scripts
 python device_info.py
 python update_ephemeris.py
 python map_mgr.py
+python backup.py
 ```
+
+> **Important:** When running `gui.py` from source, keep all four CLI scripts (`backup.py`, `device_info.py`, `map_mgr.py`, `update_ephemeris.py`) in the **same directory**, as the GUI imports them directly.
 
 ---
 
-### Notes & Custom Mount Paths
-* The tools automatically detect your TomTom drive and create any local folders they need (`backups/`, `maps/`) in the same directory where you run them.
-* If your device is mounted in a custom path on Linux, you can pass it as an argument (works for both the binary and the `.py` script):
+## Linux System Dependencies
+
+* **`cabextract`** is required on Linux to unpack QuickGPSfix satellite files:
   ```bash
-  ./update_ephemeris /path/to/tomtom
+  sudo apt install cabextract   # Debian/Ubuntu/Mint
+  sudo pacman -S cabextract     # Arch Linux
   ```
+* **`python3-tk`** is only needed if you run `gui.py` from Python source (not needed for the standalone `TomTomManager` binary):
+  ```bash
+  sudo apt install python3-tk   # Debian/Ubuntu/Mint
+  sudo pacman -S tk             # Arch Linux
+  ```
+
+---
+
+## Notes
+* Both the GUI and CLI tools automatically detect your TomTom drive and create local `backups/` and `maps/` folders next to the executable or script.
+* If your device is mounted in a custom path on Linux, click **Browse** in the GUI or pass the path as an argument to any CLI tool (e.g., `./update_ephemeris /path/to/tomtom`).
 * *Always safely eject the USB drive from your OS before unplugging the cable.*
+

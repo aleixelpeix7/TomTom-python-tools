@@ -10,6 +10,10 @@ import time
 IGNORED_NAMES = {"System Volume Information", "$RECYCLE.BIN"}
 SPINNER = ["|", "/", "-", "\\"]
 
+def get_app_dir():
+  if getattr(sys, "frozen", False):
+    return os.path.dirname(sys.executable)
+  return os.path.dirname(os.path.abspath(__file__))
 
 def is_ignored(name):
   return name in IGNORED_NAMES or name.startswith(".Trash")
@@ -127,7 +131,7 @@ def copy_with_progress(file_list, total_bytes, dest_root):
 
 
 def main():
-  script_dir = os.path.dirname(os.path.abspath(__file__))
+  script_dir = get_app_dir()
   backups_dir = os.path.join(script_dir, "backups")
   os.makedirs(backups_dir, exist_ok=True)
 

@@ -10,6 +10,11 @@ import time
 SPINNER = ["|", "/", "-", "\\"]
 
 
+def get_app_dir():
+  if getattr(sys, "frozen", False):
+    return os.path.dirname(sys.executable)
+  return os.path.dirname(os.path.abspath(__file__))
+
 def find_tomtom():
   if len(sys.argv) > 1 and os.path.exists(os.path.join(sys.argv[1], "ttgo.bif")):
     return sys.argv[1]
@@ -309,7 +314,7 @@ def extract_maps(tomtom_path, local_maps_dir, gps_maps):
 
 
 def main():
-  script_dir = os.path.dirname(os.path.abspath(__file__))
+  script_dir = get_app_dir()
   local_maps_dir = os.path.join(script_dir, "maps")
   os.makedirs(local_maps_dir, exist_ok=True)
 

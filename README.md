@@ -56,7 +56,7 @@ python map_mgr.py
 The scripts automatically detect your TomTom drive and create any local folders they need (`backups/`, `maps/`). If your device is mounted in a custom path on Linux, you can pass it as an argument:
 
 ```bash
-python update_tomtom.py /path/to/tomtom
+python update_ephemeris.py /path/to/tomtom
 ```
 
 *Always safely eject the USB drive from your OS before unplugging the cable.*

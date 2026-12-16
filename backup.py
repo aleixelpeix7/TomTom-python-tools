@@ -183,4 +183,11 @@ def main():
 
 
 if __name__ == "__main__":
-  main()
+  try:
+    main()
+  except SystemExit:
+    pass
+  except Exception as e:
+    print(f"\nUNEXPECTED ERROR: {e}")
+  input("\nPress Enter to exit...")
+

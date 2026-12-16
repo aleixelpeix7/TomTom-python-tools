@@ -1,0 +1,52 @@
+name: Build and Release Binaries
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+
+      - name: Build Windows executables
+        if: matrix.os == 'windows-latest'
+        run: |
+          pyinstaller --onefile device_info.py
+          pyinstaller --onefile update_ephemeris.py
+          pyinstaller --onefile map_mgr.py
+          pyinstaller --onefile backup.py
+          Compress-Archive -Path dist\*.exe -DestinationPath TomTom-tools-Windows.zip
+
+      - name: Build Linux executables
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          pyinstaller --onefile device_info.py
+          pyinstaller --onefile update_ephemeris.py
+          pyinstaller --onefile map_mgr.py
+          pyinstaller --onefile backup.py
+          zip -j TomTom-tools-Linux.zip dist/*
+
+      - name: Upload binaries to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            TomTom-tools-Windows.zip
+            TomTom-tools-Linux.zip

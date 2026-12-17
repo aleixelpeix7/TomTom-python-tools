@@ -80,4 +80,4 @@ python backup.py
 * Both the GUI and CLI tools automatically detect your TomTom drive and create local `backups/` and `maps/` folders next to the executable or script.
 * If your device is mounted in a custom path on Linux, click **Browse** in the GUI or pass the path as an argument to any CLI tool (e.g., `./update_ephemeris /path/to/tomtom`).
 * *Always safely eject the USB drive from your OS before unplugging the cable.*
-
+> All this code was created using **Free Google Search AI**, and reviewed by me
